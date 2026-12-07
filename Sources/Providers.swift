@@ -128,7 +128,9 @@ enum Credits {
                 meters.append(balance(p.name, remaining: v, percent: min(100, v / total * 100), value: "\(Int(v))/\(Int(total))", fallback: when, config: config))
             } else {
                 // Sans total connu, pas de barre : seul le montant compte.
-                meters.append(Meter(label: p.name, value: "\(Int(v))", detail: when, level: v < 100 ? .warn : .ok))
+                let recipe = recipes[p.name]
+                let value = recipe?.unit == "$" ? String(format: "%.2f $", locale: Locale(identifier: L.lang), v) : "\(Int(v))"
+                meters.append(Meter(label: p.name, value: value, detail: when, level: v < (recipe?.low ?? 100) ? .warn : .ok))
             }
         }
         return ProviderReport(id: "credits", name: L.t("credits"), letter: "$", color: 0x6467f2, plan: L.t("balances"), meters: meters)

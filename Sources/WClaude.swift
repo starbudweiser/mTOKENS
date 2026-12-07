@@ -1,15 +1,26 @@
 import Foundation
 
-/// Ce qu'il faut lire sur chaque plateforme. `pattern` : un groupe = solde restant ; deux groupes = consommé / total.
-struct Recipe { var url: String; var pattern: String }
+/// Ce qu'il faut lire sur chaque plateforme. `pattern` : un groupe = solde ; deux groupes = restant / total,
+/// ou consommé / total quand `countsUsed`.
+struct Recipe {
+    var url: String
+    var pattern: String
+    var countsUsed = false
+    var unit = ""
+    var low: Double = 100       // sans total : alerte sous ce montant
+}
 
 let recipes: [String: Recipe] = [
     "HeyGen": Recipe(url: "https://app.heygen.com/settings?nav=Usage+%26+History",
-                     pattern: #"Generate Looks\s+[^\d]*(\d+)\s*/\s*(\d+)"#),
+                     pattern: #"Generate Looks\s+[^\d]*(\d+)\s*/\s*(\d+)"#, countsUsed: true),
     "Google IA": Recipe(url: "https://one.google.com/ai/activity",
-                        pattern: #"(?:Crédits d.IA|AI credits)\s*\n\s*(\d[\d   .,]*)\s*\n"#),
+                        pattern: #"(?:Crédits d.IA|AI credits)\s*\n\s*(\d[\d \u00a0\u202f.,]*)\s*\n"#),
     "Higgsfield": Recipe(url: "https://higgsfield.ai/me/settings/subscription",
-                         pattern: #"(\d[\d   .,]*)\s*(?:credits|crédits)"#),
+                         pattern: #"Monthly credits left\s+(\d+)\s*/\s*(\d+)"#),
+    "Un.tablo": Recipe(url: "https://untablo.com/app/credits",
+                       pattern: #"(?:SOLDE TOTAL|TOTAL BALANCE)\s+(\d[\d \u00a0\u202f,]*)"#),
+    "Jev": Recipe(url: "https://console.typesafe.ai/home",
+                  pattern: #"Balance\s+\$\s*(\d[\d.,]*)"#, unit: "$", low: 5),
 ]
 
 /// Premier nombre d'un texte : « 1 234 », « 1,234 », « 12,50 ».
@@ -22,11 +33,11 @@ func parseNumber(_ text: String) -> Double? {
 }
 
 /// Solde (et total quand la page le donne) tiré du texte d'une page.
-func extract(_ text: String, _ pattern: String) -> (value: Double, total: Double?)? {
-    guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
+func extract(_ text: String, _ recipe: Recipe) -> (value: Double, total: Double?)? {
+    guard let regex = try? NSRegularExpression(pattern: recipe.pattern, options: .caseInsensitive),
           let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
     let groups = (1..<match.numberOfRanges).compactMap { Range(match.range(at: $0), in: text).map { String(text[$0]) } }.compactMap(parseNumber)
-    if groups.count == 2 { return (max(0, groups[1] - groups[0]), groups[1]) }
+    if groups.count == 2 { return (recipe.countsUsed ? max(0, groups[1] - groups[0]) : groups[0], groups[1]) }
     return groups.first.map { ($0, nil) }
 }
 
@@ -99,10 +110,10 @@ final class WClaude: @unchecked Sendable {
         for _ in 0..<6 {
             try? await Task.sleep(for: .seconds(3))
             guard let text = await call("browser_page_text", ["tab": tab, "max_chars": 20000]) else { continue }
-            let address = text.prefix(300)
+            let address = text.prefix { $0 != "\n" }      // « Tab #n: titre — adresse »
             if address.range(of: #"/(auth|login|sign-?in|logout)|accounts\.google\.com|auth\."#, options: .regularExpression) != nil {
                 reading = .signIn
-            } else if let found = extract(text, recipe.pattern) {
+            } else if let found = extract(text, recipe) {
                 reading = .balance(found.value, found.total)
                 break
             }

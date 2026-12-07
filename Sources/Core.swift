@@ -35,6 +35,7 @@ struct Platform: Codable {
 }
 
 struct Config: Codable {
+    static let platformNames = ["Google IA", "HeyGen", "Higgsfield", "Un.tablo", "Jev"]
     var refreshMinutes: Double = 10
     var alertPercent: Double = 80
     var lowDays: Double = 3
@@ -50,7 +51,7 @@ struct Config: Codable {
     var autoInstall = false
     var showCard = false
     var cardFloating = false
-    var platforms = ["Google IA", "HeyGen", "Higgsfield"].map { Platform(name: $0) }
+    var platforms = Config.platformNames.map { Platform(name: $0) }
 
     static var folder: URL {
         let name = (Bundle.main.bundleIdentifier ?? "").hasSuffix(".dev") ? "mTOKENS Dev" : "mTOKENS"
@@ -65,7 +66,8 @@ struct Config: Codable {
         guard let data = try? Data(contentsOf: file), let saved = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let base = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(Config())) as? [String: Any],
               let merged = try? JSONSerialization.data(withJSONObject: base.merging(saved) { $1 }),
-              let config = try? JSONDecoder().decode(Config.self, from: merged) else { return Config() }
+              var config = try? JSONDecoder().decode(Config.self, from: merged) else { return Config() }
+        config.platforms = platformNames.map { name in config.platforms.first { $0.name == name } ?? Platform(name: name) }
         return config
     }
 
