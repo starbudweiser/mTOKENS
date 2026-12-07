@@ -132,7 +132,7 @@ enum Pace {
 
 enum L {
     static let lang: String = {
-        let code = String((Locale.preferredLanguages.first ?? "en").prefix(2))
+        let code = ProcessInfo.processInfo.environment["MTOKENS_LANG"] ?? String((Locale.preferredLanguages.first ?? "en").prefix(2))
         return ["fr", "en", "es", "it"].contains(code) ? code : "en"
     }()
     private static let table: [String: [String]] = [   // fr, en, es, it
@@ -188,7 +188,7 @@ enum L {
         "about.version": ["Version %@ (%@)", "Version %@ (%@)", "Versión %@ (%@)", "Versione %@ (%@)"],
         "about.tagline": ["Tes quotas et tes crédits d'IA dans la barre de menus. Fait partie du DESKTOP MAC TOOLKIT.", "Your AI quotas and credits in the menu bar. Part of the DESKTOP MAC TOOLKIT.", "Tus cuotas y créditos de IA en la barra de menús. Parte del DESKTOP MAC TOOLKIT.", "Le tue quote e i tuoi crediti IA nella barra dei menu. Parte del DESKTOP MAC TOOLKIT."],
         "about.authors": ["Stéphan (starbudweiser)", "Stéphan (starbudweiser)", "Stéphan (starbudweiser)", "Stéphan (starbudweiser)"],
-        "about.license": ["Usage personnel", "Personal use", "Uso personal", "Uso personale"],
+        "about.license": ["Licence MIT", "MIT License", "Licencia MIT", "Licenza MIT"],
         "about.disclaimer": ["Sans lien avec les fournisseurs affichés.", "Not affiliated with the providers shown.", "Sin relación con los proveedores mostrados.", "Nessun legame con i fornitori mostrati."],
         "about.credit": ["Inspiré de Tokens on Track (gnibu).", "Inspired by Tokens on Track (gnibu).", "Inspirado en Tokens on Track (gnibu).", "Ispirato a Tokens on Track (gnibu)."],
         "about.support": ["Soutenir le projet", "Support the project", "Apoyar el proyecto", "Sostieni il progetto"],

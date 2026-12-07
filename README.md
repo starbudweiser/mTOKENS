@@ -1,10 +1,22 @@
 # mTOKENS
 
+[![Latest release](https://img.shields.io/github/v/release/starbudweiser/mTOKENS)](https://github.com/starbudweiser/mTOKENS/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+![mTOKENS panel and credits settings](docs/screenshot.png)
+
+[Documentation (PDF, français and English)](docs/pdf/mTOKENS-documentation-FR-EN.pdf)
+
 ## About
 
 mTOKENS is a macOS menu bar app that shows how much of your AI quotas and credits is left. It reads Claude Code's usage windows and the ElevenLabs balance, reads other balances (Google AI credits, HeyGen, Higgsfield, Un.tablo, Jev) from their web pages through wCLAUDE, and warns you when you spend faster than a window refills. Part of the DESKTOP MAC TOOLKIT. Inspired by [Tokens on Track](https://github.com/gnibu/tokens-on-track).
 
 Requires macOS 14 or later. Interface in French, English, Spanish and Italian.
+
+## Install
+
+Download `mTOKENS.zip` from the [latest release](https://github.com/starbudweiser/mTOKENS/releases/latest), unzip it and drag the app to Applications. The app is signed and notarized.
+
+Web balances need [wCLAUDE](https://github.com/starbudweiser/wCLAUDE), signed in to each service.
 
 ## En français
 

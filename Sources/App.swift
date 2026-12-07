@@ -34,7 +34,7 @@ enum Main {
         Look.text = args.contains("big") ? 1.5 : 1
         if args.contains("read") { await AppDelegate.readBalances(store) }
         let model = Model()
-        model.reports = await AppDelegate.fetch(store.config)
+        model.reports = args.contains("demo") ? demoReports(store.config) : await AppDelegate.fetch(store.config)
         model.updatedAt = Date()
         for r in model.reports {
             print(r.name, r.plan, r.note ?? "")
@@ -54,12 +54,32 @@ enum Main {
             window.contentView = host
             host.layoutSubtreeIfNeeded()
             try? await Task.sleep(for: .seconds(0.3))
-            if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+            if let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(host.bounds.width) * 2, pixelsHigh: Int(host.bounds.height) * 2,
+                                          bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                          colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) {
+                rep.size = host.bounds.size
                 host.cacheDisplay(in: host.bounds, to: rep)
                 try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(args[i + 1])/\(name).png"))
             }
         }
     }
+}
+
+/// Valeurs d'exemple pour les captures publiées : jamais les soldes réels.
+func demoReports(_ config: Config) -> [ProviderReport] {
+    func window(_ label: String, _ initial: String, _ used: Double, _ hours: Double, _ span: Double) -> Meter {
+        Pace.window(label: label, initial: initial, used: used, resetsAt: Date().addingTimeInterval(hours * 3600), span: span * 3600, config: config)
+    }
+    func credit(_ name: String, _ bar: Double?, _ value: String, _ level: Level = .ok) -> Meter {
+        Meter(label: name, bar: bar, value: value, detail: Pace.resetText(Date()), level: level)
+    }
+    return [
+        ProviderReport(id: "claude", name: "Claude", letter: "C", color: 0xd97757, plan: "MAX",
+                       meters: [window("5 h", "s", 18, 3.6, 5), window(L.t("week"), "w", 62, 87, 168)]),
+        ProviderReport(id: "credits", name: L.t("credits"), letter: "$", color: 0x6467f2, plan: L.t("balances"),
+                       meters: [credit("ElevenLabs", 58, "58 %"), credit("Google IA", nil, "1200"), credit("HeyGen", 80, "32/40"),
+                                credit("Higgsfield", 20, "2/10", .warn), credit("Un.tablo", nil, "3150"), credit("Jev", nil, "12 $")]),
+    ]
 }
 
 private final class Panel: NSPanel { override var canBecomeKey: Bool { true } }

@@ -1,0 +1,15 @@
+{
+  "nom": "mTOKENS",
+  "lettre": 0,
+  "accent": "#0f766e",
+  "version": "1.0.0",
+  "date": ["7 décembre 2026", "December 7, 2026"],
+  "collection": "DESKTOP MAC TOOLKIT",
+  "auteurs": "Starbudweiser & Claude Code (Anthropic)",
+  "licence": "MIT",
+  "depot": "github.com/starbudweiser/mTOKENS",
+  "icone": "../../assets/icon-1024.png",
+  "img": "../img",
+  "sortie": "../pdf",
+  "documents": ["documentation"]
+}

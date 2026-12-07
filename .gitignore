@@ -3,3 +3,5 @@
 Icon?
 logs/
 dist/
+docs/pdf/anciens/
+docs/pdf-src/*.html
