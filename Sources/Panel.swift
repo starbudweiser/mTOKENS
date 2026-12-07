@@ -90,14 +90,14 @@ struct PanelView: View {
             (Text("m").foregroundColor(p.brand) + Text("TOKENS")).font(F(14, .bold))
             Spacer()
             if let at = model.updatedAt { Text(at, format: .dateTime.hour().minute()).font(F(12).monospacedDigit()).foregroundStyle(p.muted) }
-            icon("↻", refresh)
-            icon("⚙", settings)
+            icon("arrow.clockwise", refresh)
+            icon("gearshape.fill", settings)
         }
     }
 
     private func icon(_ glyph: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(glyph).font(F(13)).frame(width: 26 * Look.text, height: 26 * Look.text).background(p.control, in: RoundedRectangle(cornerRadius: 4))
+            Image(systemName: glyph).font(.system(size: 17 * Look.text, weight: .medium)).frame(width: 30 * Look.text, height: 30 * Look.text).background(p.control, in: RoundedRectangle(cornerRadius: 4))
         }.buttonStyle(.plain)
     }
 
