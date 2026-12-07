@@ -44,12 +44,13 @@ enum WebReader {
 }
 
 @MainActor
-final class ConnectController: NSObject, ObservableObject, WKUIDelegate {
+final class ConnectController: NSObject, ObservableObject, WKUIDelegate, WKNavigationDelegate {
     let name: String
-    let view = makeWebView(.zero)
+    let view = makeWebView(NSRect(x: 0, y: 0, width: 1000, height: 640))
     @Published var address: String
     @Published var manual = ""
     @Published var status = L.t("web.how")
+    @Published var loading = false
     private let store: Store
     private var window: NSWindow?
 
@@ -60,6 +61,7 @@ final class ConnectController: NSObject, ObservableObject, WKUIDelegate {
         address = saved.isEmpty ? startPages[name] ?? "https://" : saved
         super.init()
         view.uiDelegate = self
+        view.navigationDelegate = self
     }
 
     func show() {
@@ -76,6 +78,20 @@ final class ConnectController: NSObject, ObservableObject, WKUIDelegate {
     func go() {
         let text = address.contains("://") ? address : "https://" + address
         if let url = URL(string: text), url.host != nil { view.load(URLRequest(url: url)) }
+    }
+
+    // Une page lente ou en échec ne doit pas rester blanche sans explication.
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { loading = true }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        loading = false
+        if let url = webView.url { address = url.absoluteString }
+    }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { failed(error) }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { failed(error) }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+    private func failed(_ error: Error) {
+        loading = false
+        if (error as NSError).code != NSURLErrorCancelled { status = L.t("error", error.localizedDescription) }
     }
 
     // Les fenêtres de connexion (OAuth) s'ouvrent dans la même vue.
@@ -123,7 +139,7 @@ private struct WebHost: NSViewRepresentable {
     func updateNSView(_ nsView: WKWebView, context: Context) {}
 }
 
-private struct ConnectView: View {
+struct ConnectView: View {
     @ObservedObject var c: ConnectController
     var body: some View {
         VStack(spacing: 0) {
@@ -131,7 +147,10 @@ private struct ConnectView: View {
                 Button("‹") { c.view.goBack() }
                 TextField("", text: $c.address).onSubmit { c.go() }
             }.padding(8)
-            WebHost(view: c.view)
+            ZStack {
+                WebHost(view: c.view)
+                if c.loading { ProgressView().controlSize(.large).tint(.gray) }
+            }
             HStack(spacing: 8) {
                 Text(c.status).font(F(12)).lineLimit(2)
                 Spacer()
@@ -140,5 +159,21 @@ private struct ConnectView: View {
                 Button(L.t("web.read")) { c.readSelection() }.buttonStyle(.borderedProminent)
             }.padding(8)
         }
+    }
+}
+
+/// Essai sans fenêtre visible : --web <png> charge la page d'un fournisseur dans la vraie fenêtre de connexion.
+@MainActor
+func webProbe(_ output: String) async {
+    let c = ConnectController(name: "HeyGen", store: Store())
+    let window = NSWindow(contentRect: NSRect(x: -20000, y: -20000, width: 1000, height: 720), styleMask: [.borderless], backing: .buffered, defer: false)
+    window.contentView = NSHostingView(rootView: ConnectView(c: c))
+    c.go()
+    for second in 1...30 {
+        try? await Task.sleep(for: .seconds(1))
+        if second % 5 == 0 { print(second, "s", c.loading ? "chargement" : "fini", c.view.url?.host ?? "-", c.view.frame.size, c.status) }
+    }
+    if let image = try? await c.view.takeSnapshot(configuration: nil), let tiff = image.tiffRepresentation {
+        try? NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: output))
     }
 }

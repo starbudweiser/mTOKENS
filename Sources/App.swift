@@ -7,6 +7,11 @@ import UserNotifications
 enum Main {
     @MainActor static func main() {
         let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "--web"), args.count > i + 1 {
+            _ = NSApplication.shared
+            Task { @MainActor in await webProbe(args[i + 1]); exit(0) }
+            RunLoop.main.run()
+        }
         if args.contains("--dump") || args.contains("--snapshot") {
             Task { @MainActor in await headless(args); exit(0) }
             RunLoop.main.run()
