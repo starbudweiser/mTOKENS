@@ -53,6 +53,7 @@ final class ConnectController: NSObject, ObservableObject, WKUIDelegate, WKNavig
     @Published var loading = false
     private let store: Store
     private var window: NSWindow?
+    private var popups: [NSWindow] = []
 
     init(name: String, store: Store) {
         self.name = name
@@ -94,10 +95,25 @@ final class ConnectController: NSObject, ObservableObject, WKUIDelegate, WKNavig
         if (error as NSError).code != NSURLErrorCancelled { status = L.t("error", error.localizedDescription) }
     }
 
-    // Les fenêtres de connexion (OAuth) s'ouvrent dans la même vue.
+    // Les connexions Google, Apple… s'ouvrent dans une vraie fenêtre fille : elles renvoient leur réponse à la page d'origine
+    // (window.opener) puis se ferment. Chargées dans la même vue, elles restent blanches.
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if action.targetFrame == nil { webView.load(action.request) }
-        return nil
+        let child = WKWebView(frame: NSRect(x: 0, y: 0, width: 520, height: 680), configuration: configuration)
+        child.customUserAgent = webView.customUserAgent
+        child.uiDelegate = self
+        let w = NSWindow(contentRect: child.frame, styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+        w.title = name
+        w.isReleasedWhenClosed = false
+        w.contentView = child
+        w.center()
+        w.present()
+        popups.append(w)
+        return child
+    }
+
+    func webViewDidClose(_ webView: WKWebView) {
+        webView.window?.close()
+        popups.removeAll { $0.contentView === webView }
     }
 
     func readSelection() {
