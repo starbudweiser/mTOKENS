@@ -25,15 +25,13 @@ struct ProviderReport {
     var note: String? = nil
 }
 
-/// Une plateforme de crédits : lue sur sa page web (url + sélecteur) ou saisie à la main.
+/// Dernier solde lu d'une plateforme.
 struct Platform: Codable {
     var name: String
-    var url = ""
-    var selector = ""
     var value: Double?
-    var peak: Double = 0
-    var unit = ""
+    var total: Double?
     var updated: Double = 0
+    var signIn = false
 }
 
 struct Config: Codable {
@@ -52,9 +50,7 @@ struct Config: Codable {
     var autoInstall = false
     var showCard = false
     var cardFloating = false
-    var platforms = ["HeyGen", "Higgsfield", "Un.tablo", "Jev", "Flow"].map { Platform(name: $0) }
-    var antigravityUsed: Double?       // repli manuel
-    var antigravityReset: Double?
+    var platforms = ["Google IA", "HeyGen", "Higgsfield"].map { Platform(name: $0) }
 
     static var folder: URL {
         let name = (Bundle.main.bundleIdentifier ?? "").hasSuffix(".dev") ? "mTOKENS Dev" : "mTOKENS"
@@ -174,7 +170,7 @@ enum L {
         "connect": ["Se connecter", "Sign in", "Conectar", "Accedi"],
         "editkey": ["Modifier la clé", "Edit key", "Editar clave", "Modifica chiave"],
         "enter": ["Saisir", "Enter", "Introducir", "Inserisci"],
-        "web.hint": ["« Se connecter » ouvre la page du fournisseur dans une fenêtre de mTOKENS. Tu t'identifies toi-même, puis l'appli relit le solde affiché.", "“Sign in” opens the provider's page in an mTOKENS window. You log in yourself, then the app reads the balance shown there.", "«Conectar» abre la página del proveedor en una ventana de mTOKENS. Inicias sesión tú y la app lee el saldo mostrado.", "«Accedi» apre la pagina del fornitore in una finestra di mTOKENS. Ti identifichi tu, poi l'app legge il saldo mostrato."],
+        "web.hint": ["Les soldes sont lus automatiquement toutes les heures dans wCLAUDE, avec les comptes déjà connectés. Si une session a expiré, « Se connecter » ouvre la page dans wCLAUDE.", "Balances are read automatically every hour in wCLAUDE, using the accounts already signed in. If a session has expired, “Sign in” opens the page in wCLAUDE.", "Los saldos se leen automáticamente cada hora en wCLAUDE, con las cuentas ya conectadas. Si una sesión ha caducado, «Conectar» abre la página en wCLAUDE.", "I saldi vengono letti automaticamente ogni ora in wCLAUDE, con gli account già collegati. Se una sessione è scaduta, «Accedi» apre la pagina in wCLAUDE."],
         "web.how": ["Va jusqu'au solde, sélectionne le nombre, puis clique sur « Lire cette sélection ».", "Go to the balance, select the number, then click “Read this selection”.", "Ve al saldo, selecciona el número y pulsa «Leer la selección».", "Vai al saldo, seleziona il numero e premi «Leggi la selezione»."],
         "web.read": ["Lire cette sélection", "Read this selection", "Leer la selección", "Leggi la selezione"],
         "web.none": ["Aucun nombre dans la sélection", "No number in the selection", "No hay número en la selección", "Nessun numero nella selezione"],
@@ -206,6 +202,11 @@ enum L {
         "loading": ["Lecture en cours…", "Reading…", "Leyendo…", "Lettura…"],
         "login": ["Connexion expirée : ouvre l'appli du fournisseur", "Session expired: open the provider's app", "Sesión caducada: abre la app del proveedor", "Sessione scaduta: apri l'app del fornitore"],
         "error": ["Lecture impossible (%@)", "Could not read (%@)", "No se pudo leer (%@)", "Lettura impossibile (%@)"],
+        "viawc": ["wCLAUDE", "wCLAUDE", "wCLAUDE", "wCLAUDE"],
+        "signin": ["Se connecter", "Sign in", "Conectar", "Accedi"],
+        "open": ["Ouvrir", "Open", "Abrir", "Apri"],
+        "nowc": ["wCLAUDE introuvable", "wCLAUDE not found", "wCLAUDE no encontrado", "wCLAUDE non trovato"],
+        "unreadable": ["illisible", "unreadable", "ilegible", "illeggibile"],
         "toconnect": ["à connecter", "to connect", "por conectar", "da collegare"],
         "days": ["~%d j", "~%d d", "~%d d", "~%d g"],
         "al.usage": ["%@ : %d %% consommés", "%@: %d %% used", "%@: %d %% consumido", "%@: %d %% consumato"],

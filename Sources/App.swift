@@ -7,11 +7,6 @@ import UserNotifications
 enum Main {
     @MainActor static func main() {
         let args = CommandLine.arguments
-        if let i = args.firstIndex(of: "--web"), args.count > i + 1 {
-            _ = NSApplication.shared
-            Task { @MainActor in await webProbe(args[i + 1]); exit(0) }
-            RunLoop.main.run()
-        }
         if args.contains("--dump") || args.contains("--snapshot") {
             Task { @MainActor in await headless(args); exit(0) }
             RunLoop.main.run()
@@ -32,10 +27,12 @@ enum Main {
 
     /// Essais sans fenêtre : --dump affiche les compteurs, --snapshot <dossier> [light] rend panneau, carte et réglages.
     @MainActor static func headless(_ args: [String]) async {
+        _ = NSApplication.shared
         registerFont()
         let store = Store()
         Look.readable = args.contains("readable")
         Look.text = args.contains("big") ? 1.5 : 1
+        if args.contains("read") { await AppDelegate.readBalances(store) }
         let model = Model()
         model.reports = await AppDelegate.fetch(store.config)
         model.updatedAt = Date()
@@ -78,7 +75,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private let store = Store()
     private var settingsWindow: ZoomWindow?
     private var cardWindow: NSPanel?
-    private var connector: ConnectController?
     private var interval = 0.0
     private var webReadAt = Date.distantPast
     private var keys: Any?
@@ -131,7 +127,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         guard !busy else { return }
         busy = true
         Task {
-            await readWebBalances()
+            if Date().timeIntervalSince(webReadAt) > 3600 {
+                webReadAt = Date()
+                await Self.readBalances(store)
+            }
             let config = store.config
             let reports = await Self.fetch(config)
             model.reports = reports
@@ -200,16 +199,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         if store.config.showCard { showCard() } else { cardWindow?.orderOut(nil); cardWindow = nil }
     }
 
-    /// Les soldes lus sur le web sont relus au plus une fois par heure (ou sur demande).
-    private func readWebBalances() async {
-        guard Date().timeIntervalSince(webReadAt) > 3600 else { return }
-        webReadAt = Date()
-        for platform in store.config.platforms where !platform.selector.isEmpty {
-            guard let value = await WebReader.read(platform),
-                  let i = store.config.platforms.firstIndex(where: { $0.name == platform.name }) else { continue }
-            store.config.platforms[i].value = value
-            store.config.platforms[i].peak = max(value, platform.peak)
-            store.config.platforms[i].updated = Date().timeIntervalSince1970
+    /// Soldes lus dans wCLAUDE, au plus une fois par heure (ou sur demande).
+    static func readBalances(_ store: Store) async {
+        guard let browser = WClaude() else { return }
+        defer { browser.close() }
+        guard await browser.start() else { return }
+        for platform in store.config.platforms {
+            guard let recipe = recipes[platform.name] else { continue }
+            let reading = await browser.read(recipe)
+            guard let i = store.config.platforms.firstIndex(where: { $0.name == platform.name }) else { continue }
+            var p = store.config.platforms[i]
+            switch reading {
+            case .balance(let value, let total):
+                p.value = value; p.total = total; p.signIn = false; p.updated = Date().timeIntervalSince1970
+            case .signIn: p.signIn = true
+            case .unreadable: continue
+            }
+            store.config.platforms[i] = p
         }
     }
 
@@ -253,8 +259,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     }
 
     private func connect(_ name: String) {
-        connector = ConnectController(name: name, store: store)
-        connector?.show()
+        guard let recipe = recipes[name] else { return }
+        Task {
+            guard let browser = WClaude(), await browser.start() else { return }
+            await browser.show(recipe.url)
+            browser.close()
+            NSWorkspace.shared.runningApplications.first { $0.localizedName == "wCLAUDE" }?.activate()
+        }
     }
 
     private func showCard() {

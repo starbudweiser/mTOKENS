@@ -72,23 +72,13 @@ enum Claude {
 /// Point d'accès non documenté, avec le jeton qu'Antigravity range dans le Trousseau (jamais rafraîchi ici).
 enum Antigravity {
     static func report(_ config: Config) async -> ProviderReport? {
-        let live = await automatic(config)
-        if let live, !live.meters.isEmpty { return live }
-        guard let used = config.antigravityUsed else { return live }
-        let reset = config.antigravityReset.map { Date(timeIntervalSince1970: $0) }
-        return ProviderReport(id: "antigravity", name: "Antigravity", letter: "A", color: 0x4285f4, plan: "GEMINI",
-                              meters: [Pace.window(label: L.t("week"), initial: "w", used: used, resetsAt: reset, span: 7 * 86_400, config: config)])
-    }
-
-    private static func automatic(_ config: Config) async -> ProviderReport? {
         guard var raw = Fetch.keychain("gemini", account: "antigravity") else { return nil }
         if raw.hasPrefix("go-keyring-base64:"), let d = Data(base64Encoded: String(raw.dropFirst(18))) { raw = String(decoding: d, as: UTF8.self) }
         guard let root = try? JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [String: Any],
               let stored = root["token"] as? [String: Any], let token = stored["access_token"] as? String else { return nil }
         var report = ProviderReport(id: "antigravity", name: "Antigravity", letter: "A", color: 0x4285f4, plan: "GEMINI", meters: [])
-        if let expiry = Fetch.date(stored["expiry"]), expiry < Date() {
-            report.note = L.t("login"); return report
-        }
+        // Connexion illisible : la section disparaît, les crédits Google IA couvrent le dépassement d'Antigravity.
+        if let expiry = Fetch.date(stored["expiry"]), expiry < Date() { return nil }
         do {
             let headers = ["Authorization": "Bearer \(token)", "User-Agent": "antigravity"]
             let base = "https://cloudcode-pa.googleapis.com/v1internal:"
@@ -132,11 +122,14 @@ enum Credits {
             } catch { meters.append(missing("ElevenLabs", "!")) }
         }
         for p in config.platforms {
-            guard let v = p.value, p.peak > 0 else { meters.append(missing(p.name, L.t("toconnect"))); continue }
-            let value = "\(Int(v))" + (p.unit.isEmpty ? "" : " " + p.unit)
-            let stale = !p.selector.isEmpty && Date().timeIntervalSince1970 - p.updated > 86_400
-            meters.append(balance(p.name, remaining: v, percent: min(100, v / p.peak * 100), value: value,
-                                  fallback: stale ? L.t("reread") : Pace.resetText(Date(timeIntervalSince1970: p.updated)), config: config))
+            guard let v = p.value else { meters.append(missing(p.name, L.t(p.signIn ? "toconnect" : "unreadable"))); continue }
+            let when = p.signIn ? L.t("toconnect") : Pace.resetText(Date(timeIntervalSince1970: p.updated))
+            if let total = p.total, total > 0 {
+                meters.append(balance(p.name, remaining: v, percent: min(100, v / total * 100), value: "\(Int(v))/\(Int(total))", fallback: when, config: config))
+            } else {
+                // Sans total connu, pas de barre : seul le montant compte.
+                meters.append(Meter(label: p.name, value: "\(Int(v))", detail: when, level: v < 100 ? .warn : .ok))
+            }
         }
         return ProviderReport(id: "credits", name: L.t("credits"), letter: "$", color: 0x6467f2, plan: L.t("balances"), meters: meters)
     }

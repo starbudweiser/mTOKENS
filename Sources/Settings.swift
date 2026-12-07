@@ -17,7 +17,7 @@ final class Store: ObservableObject {
 
 enum Page: String, CaseIterable { case general = "p.general", look = "p.look", credits = "credits", hours = "p.hours", alerts = "p.alerts" }
 
-private enum Sheet: Identifiable { case key, antigravity; var id: Self { self } }
+private enum Sheet: Identifiable { case key; var id: Self { self } }
 
 /// Fenêtre de réglages (maquette validée) : 760 × 560, bandeau de 52, barre latérale de 180.
 struct SettingsView: View {
@@ -29,8 +29,6 @@ struct SettingsView: View {
     @Environment(\.colorScheme) private var scheme
     @State private var sheet: Sheet?
     @State private var key = ""
-    @State private var used = ""
-    @State private var reset = Date().addingTimeInterval(7 * 86_400)
     private var p: Palette { Palette(dark: scheme == .dark) }
     private var accent: Color { Color(hex: 0x0369a1) }
 
@@ -167,15 +165,13 @@ struct SettingsView: View {
     }
 
     private var credits: some View {
-        let ag = model.reports.first { $0.id == "antigravity" }?.meters.first?.value ?? "—"
         var rows: [(String, String, String, String, () -> Void)] = [
             ("ElevenLabs", L.t("src.api"), value("ElevenLabs"), L.t("editkey"), { key = ""; sheet = .key })
         ]
         for platform in store.config.platforms {
-            let source = platform.value != nil && platform.selector.isEmpty ? L.t("src.manual") : L.t("src.web")
-            rows.append((platform.name, source, value(platform.name), L.t("connect"), { connect(platform.name) }))
+            rows.append((platform.name, WClaude.command == nil ? L.t("nowc") : L.t("viawc"), value(platform.name),
+                         L.t(platform.signIn ? "signin" : "open"), { connect(platform.name) }))
         }
-        rows.append(("Antigravity", L.t("src.manual"), ag, L.t("enter"), { sheet = .antigravity }))
         return VStack(alignment: .leading, spacing: 12) {
             VStack(spacing: 0) {
                 tableRow(L.t("platform").uppercased(), L.t("source").uppercased(), L.t("balance").uppercased(), header: true) { EmptyView() }
@@ -205,24 +201,13 @@ struct SettingsView: View {
 
     @ViewBuilder private func sheetView(_ which: Sheet) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            if which == .key {
-                Text(L.t("key")).font(F(15, .bold))
-                SecureField("", text: $key).frame(width: 320)
-            } else {
-                Text("Antigravity").font(F(15, .bold))
-                HStack { Text(L.t("ag.used")); TextField("", text: $used).frame(width: 70) }
-                DatePicker(L.t("ag.reset"), selection: $reset)
-            }
+            Text(L.t("key")).font(F(15, .bold))
+            SecureField("", text: $key).frame(width: 320)
             HStack {
                 Spacer()
                 button(L.t("cancel")) { sheet = nil }
                 button(L.t("save"), primary: true) {
-                    if which == .key {
-                        if !key.isEmpty { Self.storeKey(key) }
-                    } else if let v = parseNumber(used) {
-                        store.config.antigravityUsed = min(100, v)
-                        store.config.antigravityReset = reset.timeIntervalSince1970
-                    }
+                    if !key.isEmpty { Self.storeKey(key) }
                     sheet = nil
                     store.onRefresh()
                 }
