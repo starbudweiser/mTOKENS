@@ -1,0 +1,49 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>mTOKENS — Réglages et carte de bureau</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:13px/1.4 -apple-system,system-ui,sans-serif;background:#0b0b0d;color:#eee;padding:20px 28px}
+.sw{margin-bottom:14px}.sw button{background:#222;color:#eee;border:0;padding:6px 14px;border-radius:999px;font:inherit;cursor:pointer}.sw button.on{background:#444}
+.s{--bg:#131316;--sf:#1c1c1f;--rs:#232327;--ct:#2c2c31;--bd:#303035;--t:#f5f5f7;--m:#98989f;--ac:#0369a1;--br:#2dd4bf;--ok:#30d158;--wn:#ff9f0a;--tr:rgba(255,255,255,.09);display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start;color:var(--t)}
+.s.l{--bg:#ece3d0;--sf:#f7f1e3;--rs:#f7f1e3;--ct:#e1d6bd;--bd:#d6c9ab;--t:#2b2619;--m:#5c533d;--br:#0f766e;--ok:#276038;--wn:#a86a0a;--tr:#dbcdae}
+.win{width:760px;height:560px;background:var(--bg);border:1px solid var(--bd);border-radius:10px;overflow:hidden;display:grid;grid-template-rows:52px 1fr}
+.band{background:var(--rs);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:8px;padding:0 16px}
+.band i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.band i+i{background:#febc2e}.band i+i+i{background:#28c840}
+.band b{margin-left:10px;font-size:14px}.band b span{color:var(--br)}
+.body{display:grid;grid-template-columns:180px 1fr;min-height:0}
+nav{background:var(--rs);border-right:1px solid var(--bd);padding:10px 8px}nav div{padding:6px 10px;border-radius:4px;color:var(--m)}nav div.on{background:var(--ct);color:var(--t)}
+main{padding:16px 20px;overflow:hidden}
+.title{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}h2{font-size:18px}
+.btn{background:var(--ct);border-radius:4px;padding:5px 12px;font-weight:600;font-size:12px}.btn.p{background:var(--ac);color:#fff}
+table{width:100%;border-collapse:collapse;background:var(--sf);border:1px solid var(--bd)}td,th{padding:8px 10px;border-bottom:1px solid var(--bd);text-align:left}th{font-size:11px;color:var(--m);text-transform:uppercase}
+.m{color:var(--m)}
+.card{width:300px;background:var(--sf);border:1px solid var(--bd);border-radius:6px;padding:14px}
+.head{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.ring{width:56px;height:56px;border-radius:50%;background:conic-gradient(var(--wn) 62%,var(--tr) 0);display:grid;place-items:center}
+.ring i{width:42px;height:42px;border-radius:50%;background:var(--sf);display:grid;place-items:center;font-style:normal;font-weight:700}
+.row{display:grid;grid-template-columns:90px 1fr 36px;gap:10px;align-items:center;font-size:12px;padding:4px 0}
+.bar{height:8px;background:var(--tr);border-radius:2px}.bar u{display:block;height:100%;border-radius:2px;background:var(--ok)}
+.cap{font-size:11px;color:#8a8a92;text-transform:uppercase;margin-bottom:8px;font-weight:600}
+</style></head><body>
+<div class="sw"><button class="on" onclick="th(0,this)">Sombre</button> <button onclick="th(1,this)">Clair (sable)</button></div>
+<div class="s" id="s">
+<div><div class="cap">Réglages : page Crédits</div><div class="win">
+<div class="band"><i></i><i></i><i></i><b><span>m</span>TOKENS</b></div>
+<div class="body"><nav><div>Général</div><div>Apparence</div><div class="on">Crédits</div><div>Heures de travail</div><div>Alertes</div></nav>
+<main><div class="title"><h2>Crédits</h2><span class="btn p">Actualiser les soldes</span></div>
+<table><tr><th>Plateforme</th><th>Source</th><th>Solde</th><th></th></tr>
+<tr><td>ElevenLabs</td><td class="m">Clé API</td><td>100 %</td><td><span class="btn">Modifier la clé</span></td></tr>
+<tr><td>HeyGen</td><td class="m">Page web</td><td>—</td><td><span class="btn">Se connecter</span></td></tr>
+<tr><td>Higgsfield</td><td class="m">Page web</td><td>—</td><td><span class="btn">Se connecter</span></td></tr>
+<tr><td>Un.tablo</td><td class="m">Page web</td><td>—</td><td><span class="btn">Se connecter</span></td></tr>
+<tr><td>Jev</td><td class="m">Page web</td><td>—</td><td><span class="btn">Se connecter</span></td></tr>
+<tr><td>Flow</td><td class="m">Page web</td><td>—</td><td><span class="btn">Se connecter</span></td></tr></table>
+<p class="m" style="margin-top:12px">« Se connecter » ouvre la page du fournisseur dans une fenêtre de mTOKENS. Tu t'identifies toi-même, puis l'appli relit le solde affiché.</p>
+</main></div></div></div>
+<div><div class="cap">Carte de bureau flottante</div><div class="card">
+<div class="head"><div class="ring"><i>62 %</i></div><div><b><span style="color:var(--br)">m</span>TOKENS</b><div class="m">Claude semaine, 1,3× la cible</div></div></div>
+<div class="row"><span class="m">Claude 5 h</span><div class="bar"><u style="width:18%"></u></div><b>18 %</b></div>
+<div class="row"><span class="m">Claude sem.</span><div class="bar"><u style="width:62%;background:var(--wn)"></u></div><b>62 %</b></div>
+<div class="row"><span class="m">ElevenLabs</span><div class="bar"><u style="width:100%"></u></div><b>100 %</b></div>
+</div></div></div>
+<script>function th(l,b){document.getElementById('s').classList.toggle('l',!!l);document.querySelectorAll('.sw button').forEach(x=>x.classList.toggle('on',x===b))}</script>
+</body></html>
