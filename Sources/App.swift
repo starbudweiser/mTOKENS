@@ -288,10 +288,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
     }
 
+    /// Un glisser sur n'importe quel point de la carte la déplace (un NSHostingView ne le permet pas seul).
+    private final class DragHost<Content: View>: NSHostingView<Content> {
+        override var mouseDownCanMoveWindow: Bool { true }
+        override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    }
+
     private func showCard() {
-        let z = store.config.zoom
-        let host = NSHostingView(rootView: CardView(model: model).modifier(Zoom(factor: z)))
-        let size = host.fittingSize
+        let root = CardView(model: model).modifier(Zoom(factor: store.config.zoom))
         let new = cardWindow == nil
         let w = cardWindow ?? NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         if new {
@@ -299,27 +304,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             w.isMovableByWindowBackground = true
             w.collectionBehavior = [.canJoinAllSpaces, .stationary]
             cardWindow = w
+            let host = DragHost(rootView: root)
+            let menu = NSMenu()
+            menu.addItem(withTitle: L.t("refresh"), action: #selector(menuRefresh), keyEquivalent: "").target = self
+            menu.addItem(withTitle: L.t("set.title"), action: #selector(openSettings), keyEquivalent: "").target = self
+            menu.addItem(withTitle: L.t("quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+            host.menu = menu
+            w.contentView = host
         }
-        let saved = UserDefaults.standard.string(forKey: "card.topLeft").map(NSPointFromString)
-        let area = NSScreen.main?.visibleFrame ?? .zero
-        let top = new ? saved ?? NSPoint(x: area.maxX - size.width - 24, y: area.maxY - 24) : NSPoint(x: w.frame.minX, y: w.frame.maxY)
-        let menu = NSMenu()
-        menu.addItem(withTitle: L.t("refresh"), action: #selector(menuRefresh), keyEquivalent: "").target = self
-        menu.addItem(withTitle: L.t("set.title"), action: #selector(openSettings), keyEquivalent: "").target = self
-        menu.addItem(withTitle: L.t("quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
-        host.menu = menu
-        w.contentView = host
+        // Le contenu est mis à jour sur place : remplacer la vue pendant un glisser l'interromprait.
+        (w.contentView as? DragHost<ModifiedContent<CardView, Zoom>>)?.rootView = root
+        let size = w.contentView?.fittingSize ?? .zero
         w.level = store.config.cardFloating ? .floating : NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
-        w.setContentSize(size)
-        w.setFrameTopLeftPoint(top)
-        w.orderFront(nil)
         if new {
+            let area = NSScreen.main?.visibleFrame ?? .zero
+            var top = UserDefaults.standard.string(forKey: "card.topLeft").map(NSPointFromString) ?? NSPoint(x: area.maxX - size.width - 24, y: area.maxY - 24)
+            // Écran débranché depuis : la carte revient sur l'écran principal.
+            if !NSScreen.screens.contains(where: { $0.frame.contains(top) }) { top = NSPoint(x: area.maxX - size.width - 24, y: area.maxY - 24) }
+            w.setContentSize(size)
+            w.setFrameTopLeftPoint(top)
             NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: w, queue: .main) { _ in
                 MainActor.assumeIsolated {
                     UserDefaults.standard.set(NSStringFromPoint(NSPoint(x: w.frame.minX, y: w.frame.maxY)), forKey: "card.topLeft")
                 }
             }
+        } else if abs(w.frame.width - size.width) > 0.5 || abs(w.frame.height - size.height) > 0.5 {
+            let top = NSPoint(x: w.frame.minX, y: w.frame.maxY)
+            w.setContentSize(size)
+            w.setFrameTopLeftPoint(top)
         }
+        w.orderFront(nil)
     }
 
     @objc private func menuRefresh() { store.onRefresh() }
