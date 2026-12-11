@@ -166,6 +166,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     private func drawStatus() {
         guard let button = statusItem.button else { return }
+        // Carte de bureau affichée : l'icône se réduit à un anneau, les chiffres sont sur la carte.
+        if store.config.showCard {
+            let ring = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+                let path = NSBezierPath(); path.lineWidth = 2.6
+                path.appendArc(withCenter: NSPoint(x: 9, y: 9), radius: 6.5, startAngle: 90, endAngle: -160, clockwise: true)
+                NSColor.black.setStroke(); path.stroke()
+                NSBezierPath(ovalIn: NSRect(x: 6.7, y: 6.7, width: 4.6, height: 4.6)).fill()
+                return true
+            }
+            ring.isTemplate = true
+            button.title = ""
+            button.image = ring
+            return
+        }
         let top = Array(model.reports.filter { $0.id != "credits" }
             .flatMap { r in r.meters.map { (r, $0) } }
             .sorted { ($0.1.used ?? 0) > ($1.1.used ?? 0) }.prefix(3))
@@ -216,6 +230,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
         model.objectWillChange.send()
         if settingsWindow != nil { sizeSettings() }
+        drawStatus()
         if store.config.showCard { showCard() } else { cardWindow?.orderOut(nil); cardWindow = nil }
     }
 
