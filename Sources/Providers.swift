@@ -51,11 +51,18 @@ enum Fetch {
 
 enum Claude {
     static func report(_ config: Config) async -> ProviderReport? {
+        // Jeton de Claude Code d'abord (rapide) ; expiré ou absent : la page d'usage de claude.ai, lue dans wCLAUDE.
+        if let report = await viaToken(config), !report.meters.isEmpty { return report }
+        return await ClaudeWeb.report(config)
+    }
+
+    private static func viaToken(_ config: Config) async -> ProviderReport? {
         guard let raw = Fetch.keychain("Claude Code-credentials"),
               let root = try? JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [String: Any],
               let oauth = root["claudeAiOauth"] as? [String: Any], let token = oauth["accessToken"] as? String else { return nil }
-        var report = ProviderReport(id: "claude", name: "Claude", letter: "C", color: 0xd97757,
-                                    plan: (oauth["subscriptionType"] as? String ?? "").uppercased(), meters: [])
+        let plan = (oauth["subscriptionType"] as? String ?? "").uppercased()
+        if !plan.isEmpty { UserDefaults.standard.set(plan, forKey: "claude.plan") }
+        var report = ProviderReport(id: "claude", name: "Claude", letter: "C", color: 0xd97757, plan: plan, meters: [])
         do {
             let usage = try await Fetch.json("https://api.anthropic.com/api/oauth/usage",
                                              headers: ["Authorization": "Bearer \(token)", "anthropic-beta": "oauth-2025-04-20"])

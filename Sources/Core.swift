@@ -204,6 +204,7 @@ enum L {
         "loading": ["Lecture en cours…", "Reading…", "Leyendo…", "Lettura…"],
         "login": ["Connexion expirée : ouvre l'appli du fournisseur", "Session expired: open the provider's app", "Sesión caducada: abre la app del proveedor", "Sessione scaduta: apri l'app del fornitore"],
         "error": ["Lecture impossible (%@)", "Could not read (%@)", "No se pudo leer (%@)", "Lettura impossibile (%@)"],
+        "claudeweb": ["Connexion expirée : connecte-toi à claude.ai dans wCLAUDE", "Signed out: sign in to claude.ai in wCLAUDE", "Sesión caducada: conéctate a claude.ai en wCLAUDE", "Sessione scaduta: accedi a claude.ai in wCLAUDE"],
         "viawc": ["wCLAUDE", "wCLAUDE", "wCLAUDE", "wCLAUDE"],
         "signin": ["Se connecter", "Sign in", "Conectar", "Accedi"],
         "open": ["Ouvrir", "Open", "Abrir", "Apri"],

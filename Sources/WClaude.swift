@@ -122,6 +122,74 @@ final class WClaude: @unchecked Sendable {
         return reading
     }
 
+    /// Texte d'une page, ou nil si elle demande une connexion ou ne répond pas.
+    func text(of url: String) async -> (text: String?, signIn: Bool) {
+        guard let opened = await call("browser_tabs", ["action": "new", "url": url]),
+              let range = opened.range(of: #"#\d+"#, options: .regularExpression), let tab = Int(opened[range].dropFirst()) else { return (nil, false) }
+        var result: (String?, Bool) = (nil, false)
+        for _ in 0..<6 {
+            try? await Task.sleep(for: .seconds(3))
+            guard let text = await call("browser_page_text", ["tab": tab, "max_chars": 20000]) else { continue }
+            let address = text.prefix { $0 != "\n" }
+            if address.range(of: #"/(login|logout|sign-?in)"#, options: .regularExpression) != nil { result = (nil, true); break }
+            if text.count > 400 { result = (text, false); break }
+        }
+        _ = await call("browser_tabs", ["action": "close", "tab": tab])
+        return result
+    }
+
     /// Ouvre la page dans wCLAUDE pour que la personne s'y connecte.
     func show(_ url: String) async { _ = await call("browser_tabs", ["action": "new", "url": url]) }
+}
+
+/// Quota Claude lu sur claude.ai/settings/usage : sans jeton, donc sans expiration (la session web se renouvelle seule).
+enum ClaudeWeb {
+    static let url = "https://claude.ai/settings/usage"
+
+    private static func nextReset(weekday: String?, hour: Int, minute: Int) -> Date? {
+        let cal = Calendar.current
+        var parts = DateComponents(hour: hour, minute: minute)
+        if let weekday {
+            let names = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi",
+                         "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
+            guard let i = names.firstIndex(of: weekday.lowercased()) else { return nil }
+            parts.weekday = i % 7 + 1
+        }
+        return cal.nextDate(after: Date(), matching: parts, matchingPolicy: .nextTime)
+    }
+
+    private static func match(_ pattern: String, in text: String) -> [String]? {
+        guard let r = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
+              let m = r.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
+        return (1..<m.numberOfRanges).map { Range(m.range(at: $0), in: text).map { String(text[$0]) } ?? "" }
+    }
+
+    static func parse(_ text: String, config: Config) -> [Meter] {
+        var meters: [Meter] = []
+        // Page en français ou en anglais : « Réinitialisation à 20:00 » / « Resets at 8:00 PM ».
+        if let g = match(#"(?:Session actuelle|Current session)[\s\S]*?(?:Réinitialisation à|Resets? at)\s*(\d{1,2})[:h](\d{2})\s*(AM|PM)?[\s\S]*?(\d+)\s*%"#, in: text),
+           let hour = Int(g[0]), let minute = Int(g[1]), let used = Double(g[3]) {
+            let h = g[2].uppercased() == "PM" && hour < 12 ? hour + 12 : hour
+            meters.append(Pace.window(label: "5 h", initial: "s", used: used, resetsAt: nextReset(weekday: nil, hour: h, minute: minute), span: 5 * 3600, config: config))
+        }
+        if let g = match(#"(?:Cette semaine|This week)[\s\S]*?(?:Réinitialisation le|Resets?(?: on)?)\s*(\p{L}+)\s*(\d{1,2})[:h](\d{2})\s*(AM|PM)?[\s\S]*?(\d+)\s*%"#, in: text),
+           let hour = Int(g[1]), let minute = Int(g[2]), let used = Double(g[4]) {
+            let h = g[3].uppercased() == "PM" && hour < 12 ? hour + 12 : hour
+            meters.append(Pace.window(label: L.t("week"), initial: "w", used: used, resetsAt: nextReset(weekday: g[0], hour: h, minute: minute), span: 7 * 86_400, config: config))
+        }
+        return meters
+    }
+
+    static func report(_ config: Config) async -> ProviderReport? {
+        guard let browser = WClaude(), await browser.start() else { return nil }
+        defer { browser.close() }
+        let page = await browser.text(of: url)
+        var report = ProviderReport(id: "claude", name: "Claude", letter: "C", color: 0xd97757,
+                                    plan: UserDefaults.standard.string(forKey: "claude.plan") ?? "", meters: [])
+        if page.signIn { report.note = L.t("claudeweb"); return report }
+        guard let text = page.text else { return nil }
+        report.meters = parse(text, config: config)
+        if report.meters.isEmpty { report.note = L.t("error", "format") }
+        return report
+    }
 }
