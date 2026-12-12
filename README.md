@@ -16,11 +16,11 @@ Requires macOS 14 or later. Interface in French, English, Spanish and Italian.
 
 Download `mTOKENS.zip` from the [latest release](https://github.com/starbudweiser/mTOKENS/releases/latest), unzip it and drag the app to Applications. The app is signed and notarized.
 
-Web balances need [wCLAUDE](https://github.com/starbudweiser/wCLAUDE), signed in to each service.
+Web balances use [wCLAUDE](https://github.com/starbudweiser/wCLAUDE) if you have it. Without it, Settings > Credits > Sign in opens the service in an mTOKENS window; you sign in once and the app reads the balance by itself afterwards.
 
 ## En français
 
-mTOKENS montre dans la barre de menus ce qu'il reste de tes quotas et crédits d'IA : fenêtres de Claude Code, solde ElevenLabs, crédits Google IA, HeyGen, Higgsfield, Un.tablo et Jev lus automatiquement dans wCLAUDE, avec les comptes qui y sont connectés. Une carte de bureau est disponible. L'appli prévient quand tu dépenses plus vite que la fenêtre ne se recharge.
+mTOKENS montre dans la barre de menus ce qu'il reste de tes quotas et crédits d'IA : fenêtres de Claude Code, solde ElevenLabs, crédits Google IA, HeyGen, Higgsfield, Un.tablo et Jev lus automatiquement, dans wCLAUDE s'il est installé, sinon dans une fenêtre intégrée où tu te connectes une fois. Une carte de bureau est disponible. L'appli prévient quand tu dépenses plus vite que la fenêtre ne se recharge.
 
 Les jetons existants sont lus dans le Trousseau, sans être renouvelés ni copiés. Quand celui de Claude Code expire, lance `claude` dans un terminal. Le quota Antigravity n'apparaît que si sa connexion est lisible.
 

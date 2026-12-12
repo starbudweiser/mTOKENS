@@ -168,9 +168,11 @@ struct SettingsView: View {
         var rows: [(String, String, String, String, () -> Void)] = [
             ("ElevenLabs", L.t("src.api"), value("ElevenLabs"), L.t("editkey"), { key = ""; sheet = .key })
         ]
+        let source = WClaude.command == nil ? L.t("src.web") : L.t("viawc")
+        let claudeNote = model.reports.first { $0.id == "claude" }?.note
+        rows.insert(("Claude", WClaude.command == nil ? L.t("src.web") : "Claude Code", "", L.t(claudeNote == nil ? "open" : "signin"), { connect("Claude") }), at: 0)
         for platform in store.config.platforms {
-            rows.append((platform.name, WClaude.command == nil ? L.t("nowc") : L.t("viawc"), value(platform.name),
-                         L.t(platform.signIn ? "signin" : "open"), { connect(platform.name) }))
+            rows.append((platform.name, source, value(platform.name), L.t(platform.signIn ? "signin" : "open"), { connect(platform.name) }))
         }
         return VStack(alignment: .leading, spacing: 12) {
             VStack(spacing: 0) {

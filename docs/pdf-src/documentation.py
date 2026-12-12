@@ -15,8 +15,8 @@ d.add(title(("Installer", "Install"), ("Ce qu'il faut", "What you need")) +
               "For Claude, sign in once with Claude Code's claude command."),
              ("Pour ElevenLabs, saisis ta clé API dans Réglages, page Crédits.",
               "For ElevenLabs, enter your API key in Settings, Credits page."),
-             ("Pour les autres soldes, installe wCLAUDE et connecte-toi à chaque service dans sa fenêtre.",
-              "For the other balances, install wCLAUDE and sign in to each service in its window.")]), S)
+             ("Pour les autres soldes, ouvre Réglages, Crédits et clique « Se connecter » : tu t'identifies une fois dans la fenêtre de mTOKENS, ou dans wCLAUDE si tu l'as.",
+              "For the other balances, open Settings, Credits and click “Sign in”: you sign in once in the mTOKENS window, or in wCLAUDE if you have it.")]), S)
 d.add(title(("Panneau", "Panel"), ("Lire le panneau", "Reading the panel")) +
       shot_side("panel", "Un clic sur l'icône ouvre le panneau. Chaque barre montre la part consommée d'une fenêtre. Le trait indique où tu en serais en dépensant à rythme régulier. Vert jusqu'à la cible, orange jusqu'à une fois et demie, rouge au-delà ou au-dessus de 90 %. Pour un crédit, la barre montre ce qui reste, quand la plateforme donne un total.",
                 "Click the icon to open the panel. Each bar shows how much of a window is used. The tick marks where you would be if you spent evenly. Green up to the target, orange up to one and a half times, red beyond that or above 90%. For a credit, the bar shows what is left, when the platform gives a total.", width="70mm"), S)
@@ -28,13 +28,13 @@ d.add(title(("Sources", "Sources"), ("Les plateformes suivies", "Tracked platfor
       table((["Plateforme", "Source"], ["Platform", "Source"]),
             [(["Claude", "Connexion de Claude Code"], ["Claude", "Claude Code sign-in"]),
              (["ElevenLabs", "Clé API"], ["ElevenLabs", "API key"]),
-             (["Google IA", "Page Google One, via wCLAUDE"], ["Google AI", "Google One page, through wCLAUDE"]),
-             (["HeyGen, Higgsfield", "Page d'utilisation, via wCLAUDE"], ["HeyGen, Higgsfield", "Usage page, through wCLAUDE"]),
-             (["Un.tablo, Jev", "Page des crédits, via wCLAUDE"], ["Un.tablo, Jev", "Credits page, through wCLAUDE"])]) +
-      note(("Les soldes web sont relus toutes les heures. mTOKENS ouvre un onglet, lit son texte et le referme. Il ne voit ni mot de passe ni cookie. Si une page change de présentation, la lecture peut cesser jusqu'à une mise à jour.",
-            "Web balances are read every hour. mTOKENS opens a tab, reads its text and closes it. It sees no password or cookie. If a page changes its layout, reading may stop until an update.")), C)
+             (["Google IA", "Page Google One"], ["Google AI", "Google One page"]),
+             (["HeyGen, Higgsfield", "Page d'utilisation"], ["HeyGen, Higgsfield", "Usage page"]),
+             (["Un.tablo, Jev", "Page des crédits"], ["Un.tablo, Jev", "Credits page"])]) +
+      note(("Les soldes web sont relus toutes les heures. mTOKENS ouvre la page, lit son texte et la referme, dans wCLAUDE ou dans sa propre fenêtre. Il ne voit ni mot de passe ni cookie. Si une page change de présentation, la lecture peut cesser jusqu'à une mise à jour.",
+            "Web balances are read every hour. mTOKENS opens the page, reads its text and closes it, in wCLAUDE or in its own window. It sees no password or cookie. If a page changes its layout, reading may stop until an update.")), C)
 d.add(title(("Réglages", "Settings"), ("La page Crédits", "The Credits page")) +
-      shot("credits", ("« Se connecter » ouvre la page du service dans wCLAUDE.", "“Sign in” opens the service's page in wCLAUDE."), width="105mm"), C)
+      shot("credits", ("« Se connecter » ouvre la page du service.", "“Sign in” opens the service's page."), width="105mm"), C)
 d.add(title(("Bureau", "Desktop"), ("La carte flottante", "The floating card")) +
       shot_side("card", "La carte reprend la fenêtre la plus chargée et une ligne par compteur. Active-la dans Réglages, page Général. Elle reste derrière les fenêtres, ou devant si tu le demandes. Déplace-la où tu veux, sa place est retenue.",
                 "The card shows the most loaded window and one line per meter. Turn it on in Settings, General page. It stays behind your windows, or in front if you ask. Drag it anywhere; its position is remembered.", width="70mm"), C)

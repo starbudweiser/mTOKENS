@@ -42,12 +42,39 @@ func extract(_ text: String, _ recipe: Recipe) -> (value: Double, total: Double?
 }
 
 enum Reading { case balance(Double, Double?), signIn, unreadable }
+enum PageResult { case text(String), signIn, unreadable }
+
+/// D'où viennent les pages : wCLAUDE s'il est installé, sinon le navigateur intégré à mTOKENS.
+protocol PageSource {
+    func page(_ url: String, until ready: @escaping (String) -> Bool) async -> PageResult
+}
+
+func looksLikeSignIn(_ address: String) -> Bool {
+    address.range(of: #"/(auth|login|logout|sign-?in|signin)|accounts\.google\.com|//auth\."#, options: .regularExpression) != nil
+}
+
+/// Lit une plateforme avec la source donnée.
+func read(_ recipe: Recipe, via source: PageSource) async -> Reading {
+    switch await source.page(recipe.url, until: { extract($0, recipe) != nil }) {
+    case .text(let text): return extract(text, recipe).map { .balance($0.value, $0.total) } ?? .unreadable
+    case .signIn: return .signIn
+    case .unreadable: return .unreadable
+    }
+}
+
+/// Source de pages à utiliser maintenant, et de quoi la refermer.
+@MainActor
+func pageSource() async -> (source: PageSource, close: () -> Void) {
+    if let browser = WClaude(), await browser.start() { return (browser, { browser.close() }) }
+    return (EmbeddedBrowser.shared, {})
+}
 
 /// Client du serveur MCP de wCLAUDE, le navigateur personnel où les comptes sont déjà connectés.
 /// mTOKENS ne voit ni mot de passe ni cookie : il ouvre un onglet, lit son texte et le referme.
-final class WClaude: @unchecked Sendable {
+final class WClaude: @unchecked Sendable, PageSource {
     static var command: String? {
-        ["~/Applications/Applications Personnelles", "/Applications"]
+        if ProcessInfo.processInfo.environment["MTOKENS_NO_WCLAUDE"] != nil { return nil }      // essai du navigateur intégré
+        return ["~/Applications/Applications Personnelles", "/Applications"]
             .map { NSString(string: $0 + "/wCLAUDE.app/Contents/Resources/app/app/bin/wclaude-mcp").expandingTildeInPath }
             .first { FileManager.default.isExecutableFile(atPath: $0) }
     }
@@ -103,36 +130,17 @@ final class WClaude: @unchecked Sendable {
         return content.compactMap { $0["text"] as? String }.joined(separator: "\n")
     }
 
-    func read(_ recipe: Recipe) async -> Reading {
-        guard let opened = await call("browser_tabs", ["action": "new", "url": recipe.url]),
+    /// Texte de la page, relu jusqu'à ce que `ready` l'accepte.
+    func page(_ url: String, until ready: @escaping (String) -> Bool) async -> PageResult {
+        guard let opened = await call("browser_tabs", ["action": "new", "url": url]),
               let range = opened.range(of: #"#\d+"#, options: .regularExpression), let tab = Int(opened[range].dropFirst()) else { return .unreadable }
-        var reading = Reading.unreadable
+        var result = PageResult.unreadable
         for _ in 0..<6 {
             try? await Task.sleep(for: .seconds(3))
             guard let text = await call("browser_page_text", ["tab": tab, "max_chars": 20000]) else { continue }
             let address = text.prefix { $0 != "\n" }      // « Tab #n: titre — adresse »
-            if address.range(of: #"/(auth|login|sign-?in|logout)|accounts\.google\.com|auth\."#, options: .regularExpression) != nil {
-                reading = .signIn
-            } else if let found = extract(text, recipe) {
-                reading = .balance(found.value, found.total)
-                break
-            }
-        }
-        _ = await call("browser_tabs", ["action": "close", "tab": tab])
-        return reading
-    }
-
-    /// Texte d'une page, ou nil si elle demande une connexion ou ne répond pas.
-    func text(of url: String) async -> (text: String?, signIn: Bool) {
-        guard let opened = await call("browser_tabs", ["action": "new", "url": url]),
-              let range = opened.range(of: #"#\d+"#, options: .regularExpression), let tab = Int(opened[range].dropFirst()) else { return (nil, false) }
-        var result: (String?, Bool) = (nil, false)
-        for _ in 0..<6 {
-            try? await Task.sleep(for: .seconds(3))
-            guard let text = await call("browser_page_text", ["tab": tab, "max_chars": 20000]) else { continue }
-            let address = text.prefix { $0 != "\n" }
-            if address.range(of: #"/(login|logout|sign-?in)"#, options: .regularExpression) != nil { result = (nil, true); break }
-            if text.count > 400 { result = (text, false); break }
+            if looksLikeSignIn(String(address)) { result = .signIn; break }
+            if ready(text) { result = .text(text); break }
         }
         _ = await call("browser_tabs", ["action": "close", "tab": tab])
         return result
@@ -180,16 +188,19 @@ enum ClaudeWeb {
         return meters
     }
 
+    @MainActor
     static func report(_ config: Config) async -> ProviderReport? {
-        guard let browser = WClaude(), await browser.start() else { return nil }
-        defer { browser.close() }
-        let page = await browser.text(of: url)
+        let (source, close) = await pageSource()
+        defer { close() }
         var report = ProviderReport(id: "claude", name: "Claude", letter: "C", color: 0xd97757,
                                     plan: UserDefaults.standard.string(forKey: "claude.plan") ?? "", meters: [])
-        if page.signIn { report.note = L.t("claudeweb"); return report }
-        guard let text = page.text else { return nil }
-        report.meters = parse(text, config: config)
-        if report.meters.isEmpty { report.note = L.t("error", "format") }
+        switch await source.page(url, until: { !parse($0, config: config).isEmpty }) {
+        case .signIn: report.note = L.t("claudeweb")
+        case .unreadable: return nil
+        case .text(let text):
+            report.meters = parse(text, config: config)
+            if report.meters.isEmpty { report.note = L.t("error", "format") }
+        }
         return report
     }
 }

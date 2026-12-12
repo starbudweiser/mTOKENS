@@ -94,6 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private var busy = false
     private let store = Store()
     private var settingsWindow: ZoomWindow?
+    private var signIn: SignInWindow?
     private var cardWindow: NSPanel?
     private var interval = 0.0
     private var webReadAt = Date.distantPast
@@ -236,12 +237,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     /// Soldes lus dans wCLAUDE, au plus une fois par heure (ou sur demande).
     static func readBalances(_ store: Store) async {
-        guard let browser = WClaude() else { return }
-        defer { browser.close() }
-        guard await browser.start() else { return }
+        let (source, close) = await pageSource()
+        defer { close() }
         for platform in store.config.platforms {
             guard let recipe = recipes[platform.name] else { continue }
-            let reading = await browser.read(recipe)
+            let reading = await read(recipe, via: source)
             guard let i = store.config.platforms.firstIndex(where: { $0.name == platform.name }) else { continue }
             var p = store.config.platforms[i]
             switch reading {
@@ -294,12 +294,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     }
 
     private func connect(_ name: String) {
-        guard let recipe = recipes[name] else { return }
+        let url = name == "Claude" ? ClaudeWeb.url : recipes[name]?.url
+        guard let url else { return }
         Task {
-            guard let browser = WClaude(), await browser.start() else { return }
-            await browser.show(recipe.url)
-            browser.close()
-            NSWorkspace.shared.runningApplications.first { $0.localizedName == "wCLAUDE" }?.activate()
+            if let browser = WClaude(), await browser.start() {
+                await browser.show(url)
+                browser.close()
+                NSWorkspace.shared.runningApplications.first { $0.localizedName == "wCLAUDE" }?.activate()
+            } else {
+                // Sans wCLAUDE : fenêtre de connexion de mTOKENS, puis relecture tout de suite.
+                signIn = SignInWindow(name: name, url: url, onClose: { [weak self] in self?.store.onRefresh() })
+                signIn?.show()
+            }
         }
     }
 
