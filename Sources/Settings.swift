@@ -178,11 +178,11 @@ struct SettingsView: View {
             VStack(spacing: 0) {
                 tableRow(L.t("platform").uppercased(), L.t("source").uppercased(), L.t("balance").uppercased(), header: true) { EmptyView() }
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, r in
-                    tableRow(r.0, r.1, r.2) { button(r.3, r.4) }
+                    tableRow(L.name(r.0), r.1, r.2) { button(r.3, r.4) }
                 }
             }
             .background(p.surface).overlay(Rectangle().strokeBorder(p.border, lineWidth: 1))
-            Text(L.t("web.hint")).foregroundStyle(p.muted).fixedSize(horizontal: false, vertical: true)
+            Text(L.t(WClaude.command == nil ? "web.hint.embedded" : "web.hint")).foregroundStyle(p.muted).fixedSize(horizontal: false, vertical: true)
         }
     }
 

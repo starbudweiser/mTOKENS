@@ -55,7 +55,7 @@ final class SignInWindow: NSObject, ObservableObject, WKUIDelegate, WKNavigation
 
     func show() {
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 720), styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-        w.title = name
+        w.title = L.name(name)
         w.isReleasedWhenClosed = false
         w.contentView = NSHostingView(rootView: SignInView(c: self))
         w.center()

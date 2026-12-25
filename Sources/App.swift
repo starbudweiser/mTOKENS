@@ -411,7 +411,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private func alert(_ reports: [ProviderReport], _ config: Config) {
         for r in reports {
             for m in r.meters {
-                let name = r.id == "credits" ? m.label : "\(r.name) \(m.label)"
+                let name = r.id == "credits" ? L.name(m.label) : "\(r.name) \(m.label)"
                 guard let used = m.used else {
                     let key = "alert.low.\(m.label)"
                     if m.level == .over { send(key, "low", L.t("al.low", name), m.value) }

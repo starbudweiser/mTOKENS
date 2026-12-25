@@ -124,7 +124,8 @@ enum Pace {
     static func resetText(_ date: Date) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: L.lang)
-        let gap = date.timeIntervalSinceNow
+        // Écart absolu : un solde lu il y a trois jours doit montrer son jour, pas seulement l'heure.
+        let gap = abs(date.timeIntervalSinceNow)
         f.dateFormat = gap < 86_400 ? "HH:mm" : gap < 6 * 86_400 ? "EEE HH:mm" : "d MMM"
         return f.string(from: date)
     }
@@ -173,6 +174,7 @@ enum L {
         "editkey": ["Modifier la clé", "Edit key", "Editar clave", "Modifica chiave"],
         "enter": ["Saisir", "Enter", "Introducir", "Inserisci"],
         "web.hint": ["Les soldes sont lus automatiquement toutes les heures dans wCLAUDE, avec les comptes déjà connectés. Si une session a expiré, « Se connecter » ouvre la page dans wCLAUDE.", "Balances are read automatically every hour in wCLAUDE, using the accounts already signed in. If a session has expired, “Sign in” opens the page in wCLAUDE.", "Los saldos se leen automáticamente cada hora en wCLAUDE, con las cuentas ya conectadas. Si una sesión ha caducado, «Conectar» abre la página en wCLAUDE.", "I saldi vengono letti automaticamente ogni ora in wCLAUDE, con gli account già collegati. Se una sessione è scaduta, «Accedi» apre la pagina in wCLAUDE."],
+        "web.hint.embedded": ["Les soldes sont lus automatiquement toutes les heures par mTOKENS, avec les comptes que tu y as connectés. Si une session a expiré, « Se connecter » ouvre la page dans une fenêtre de l'appli.", "Balances are read automatically every hour by mTOKENS, using the accounts you signed in to there. If a session has expired, “Sign in” opens the page in an app window.", "mTOKENS lee los saldos automáticamente cada hora, con las cuentas que hayas conectado en la app. Si una sesión ha caducado, «Conectar» abre la página en una ventana de la app.", "mTOKENS legge i saldi automaticamente ogni ora, con gli account che hai collegato nell'app. Se una sessione è scaduta, «Accedi» apre la pagina in una finestra dell'app."],
         "web.how": ["Va jusqu'au solde, sélectionne le nombre, puis clique sur « Lire cette sélection ».", "Go to the balance, select the number, then click “Read this selection”.", "Ve al saldo, selecciona el número y pulsa «Leer la selección».", "Vai al saldo, seleziona il numero e premi «Leggi la selezione»."],
         "web.read": ["Lire cette sélection", "Read this selection", "Leer la selección", "Leggi la selezione"],
         "web.none": ["Aucun nombre dans la sélection", "No number in the selection", "No hay número en la selección", "Nessun numero nella selezione"],
@@ -219,6 +221,10 @@ enum L {
         "al.way": ["%@ : très hors rythme", "%@: way off track", "%@: muy fuera de ritmo", "%@: molto fuori ritmo"],
         "al.low": ["%@ : solde bas", "%@: low balance", "%@: saldo bajo", "%@: saldo basso"],
     ]
+    /// Nom affiché d'une plateforme ; le nom enregistré (réglages, historique) ne change pas.
+    static func name(_ platform: String) -> String {
+        platform == "Google IA" && (lang == "en" || lang == "it") ? "Google AI" : platform
+    }
     static func t(_ key: String, _ args: CVarArg...) -> String {
         let index = ["fr", "en", "es", "it"].firstIndex(of: lang) ?? 1
         let format = table[key]?[index] ?? key

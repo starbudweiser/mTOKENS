@@ -52,8 +52,10 @@ enum Fetch {
 enum Claude {
     static func report(_ config: Config) async -> ProviderReport? {
         // Jeton de Claude Code d'abord (rapide) ; expiré ou absent : la page d'usage de claude.ai, lue dans wCLAUDE.
-        if let report = await viaToken(config), !report.meters.isEmpty { return report }
-        return await ClaudeWeb.report(config)
+        let token = await viaToken(config)
+        if let token, !token.meters.isEmpty { return token }
+        // Page illisible : garder la section et son message, sinon le panneau annonce « tout va bien » sans avoir lu Claude.
+        return await ClaudeWeb.report(config) ?? token
     }
 
     private static func viaToken(_ config: Config) async -> ProviderReport? {

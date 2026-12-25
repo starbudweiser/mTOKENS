@@ -138,7 +138,7 @@ struct PanelView: View {
 
     private func row(_ m: Meter) -> some View {
         HStack(spacing: 10) {
-            Text(m.label).foregroundStyle(p.muted).lineLimit(1).frame(width: 68 * Look.text, alignment: .leading)
+            Text(L.name(m.label)).foregroundStyle(p.muted).lineLimit(1).frame(width: 68 * Look.text, alignment: .leading)
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     RoundedRectangle(cornerRadius: 2).fill(p.track)
@@ -166,7 +166,7 @@ struct CardView: View {
         let state = summary(model.reports, loaded: model.updatedAt != nil)
         var rows: [(String, Meter)] = []
         for r in model.reports {
-            for m in r.meters where m.bar != nil { rows.append((r.id == "credits" ? m.label : "\(r.name) \(m.label)", m)) }
+            for m in r.meters where m.bar != nil { rows.append((r.id == "credits" ? L.name(m.label) : "\(r.name) \(m.label)", m)) }
         }
         let worst = state.meter ?? rows.map(\.1).filter { $0.used != nil }.max { $0.used! < $1.used! }
         let used = worst?.used ?? 0

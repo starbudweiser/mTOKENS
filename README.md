@@ -22,7 +22,7 @@ Web balances use [wCLAUDE](https://github.com/starbudweiser/wCLAUDE) if you have
 
 mTOKENS montre dans la barre de menus ce qu'il reste de tes quotas et crédits d'IA : fenêtres de Claude Code, solde ElevenLabs, crédits Google IA, HeyGen, Higgsfield, Un.tablo et Jev lus automatiquement, dans wCLAUDE s'il est installé, sinon dans une fenêtre intégrée où tu te connectes une fois. Une carte de bureau est disponible. L'appli prévient quand tu dépenses plus vite que la fenêtre ne se recharge.
 
-Les jetons existants sont lus dans le Trousseau, sans être renouvelés ni copiés. Quand celui de Claude Code expire, lance `claude` dans un terminal. Le quota Antigravity n'apparaît que si sa connexion est lisible.
+Les jetons existants sont lus dans le Trousseau, sans être renouvelés ni copiés. Quand celui de Claude Code expire, mTOKENS lit le quota sur la page d'usage de claude.ai, ouverte avec ta session web. Le quota Antigravity n'apparaît que si sa connexion est lisible.
 
 ## Build
 
